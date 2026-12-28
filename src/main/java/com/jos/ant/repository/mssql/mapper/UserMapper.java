@@ -4,13 +4,18 @@ import com.jos.ant.common.payload.request.UserRequest;
 import com.jos.ant.common.payload.response.UserResponse;
 import com.jos.ant.repository.mssql.entity.UserEntity;
 import org.mapstruct.Mapper;
+import org.mapstruct.MappingTarget;
 
 import java.util.List;
 
 @Mapper( componentModel = "spring", uses = { PersonMapper.class, RoleMapper.class } )
 public interface UserMapper
 {
+    @IgnoreAuditFields
     UserEntity toUserEntity( UserRequest userRequest );
     UserResponse toUserResponse( UserEntity userEntity );
     List<UserResponse> toUserResponseList( List<UserEntity> userEntityList );
+
+    @IgnoreAuditFields
+    void updateUserEntity( UserRequest userRequest, @MappingTarget UserEntity userEntity );
 }

@@ -14,5 +14,6 @@ public interface UserRepository
     Page<UserResponse> findAllByFilter( FilterRequest<UserRequest> filterRequest );
     Optional<UserResponse> findById( Long userId );
     UserResponse save( UserRequest userRequest );
+    Optional<UserResponse> update( UserRequest userRequest );
     void deleteById( Long userId );
 }

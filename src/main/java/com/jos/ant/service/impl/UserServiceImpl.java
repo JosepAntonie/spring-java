@@ -53,7 +53,7 @@ public class UserServiceImpl implements UserService
     public UserResponse update( UserRequest userRequest )
     {
         log.info( "{} -> update", getClass().getSimpleName() );
-        return findById( userRequest.userId() ).map( u -> userRepository.save( userRequest ) ).orElseThrow( () -> new ResponseException( HttpStatus.BAD_REQUEST, "", "", null ) );
+        return userRepository.update( userRequest ).orElseThrow( () -> new ResponseException( HttpStatus.BAD_REQUEST, "", "", null ) );
     }
 
     @Transactional
