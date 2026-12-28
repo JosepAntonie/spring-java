@@ -65,12 +65,11 @@ class BatchTaskServiceTest
     @Test
     void update()
     {
-        when( batchTaskRepository.findById( anyLong() ) ).thenReturn( Optional.empty() );
+        when( batchTaskRepository.update( any() ) ).thenReturn( Optional.empty() );
         Throwable throwable = assertThrows( ResponseException.class, () -> batchTaskService.update( getBatchTaskRequest() ) );
         assertNotNull( throwable.getMessage() );
 
-        when( batchTaskRepository.findById( anyLong() ) ).thenReturn( Optional.of( mock( BatchTaskResponse.class ) ) );
-        when( batchTaskRepository.save( any( BatchTaskRequest.class ) ) ).thenReturn( mock( BatchTaskResponse.class ) );
+        when( batchTaskRepository.update( any() ) ).thenReturn( Optional.of( mock( BatchTaskResponse.class ) ) );
         assertNotNull( batchTaskService.update( getBatchTaskRequest() ) );
     }
 

@@ -66,11 +66,10 @@ class UserServiceTest
     void update()
     {
         UserRequest userRequest = getUserRequest();
-        when(  repository.findById( anyLong() ) ).thenReturn( Optional.of( mock( UserResponse.class ) ) );
-        when( repository.save( any() ) ).thenReturn( mock( UserResponse.class ) );
+        when( repository.update( any() ) ).thenReturn( Optional.of( mock( UserResponse.class ) ) );
         assertNotNull( service.update( userRequest ) );
 
-        when( repository.findById( anyLong() ) ).thenReturn( Optional.empty() );
+        when( repository.update( any() ) ).thenReturn( Optional.empty() );
         Throwable throwable = assertThrows( ResponseException.class, () -> service.update( userRequest ) );
         assertEquals( "", throwable.getMessage() );
     }
