@@ -1,1 +1,1 @@
-# spring-java-21
+# spring-java
