@@ -15,5 +15,6 @@ public interface BatchTaskRepository
     Optional<BatchTaskResponse> findById( Long taskId );
     Optional<BatchTaskResponse> findByTaskName( String taskName );
     BatchTaskResponse save( BatchTaskRequest batchTaskRequest );
+    Optional<BatchTaskResponse> update( BatchTaskRequest batchTaskRequest );
     void deleteById( Long taskId );
 }

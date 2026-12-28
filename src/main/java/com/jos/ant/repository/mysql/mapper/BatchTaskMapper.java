@@ -4,6 +4,7 @@ import com.jos.ant.common.payload.request.BatchTaskRequest;
 import com.jos.ant.common.payload.response.BatchTaskResponse;
 import com.jos.ant.repository.mysql.entity.BatchTaskEntity;
 import org.mapstruct.Mapper;
+import org.mapstruct.MappingTarget;
 
 import java.util.List;
 
@@ -13,4 +14,5 @@ public interface BatchTaskMapper
     BatchTaskEntity toBatchTaskEntity( BatchTaskRequest batchTaskRequest );
     BatchTaskResponse toBatchTaskResponse( BatchTaskEntity batchTaskEntity );
     List<BatchTaskResponse> toBatchTaskResponseList( List<BatchTaskEntity> batchTaskEntityList );
+    BatchTaskEntity updateBatchTaskEntity( BatchTaskRequest batchTaskRequest, @MappingTarget BatchTaskEntity batchTaskEntity );
 }

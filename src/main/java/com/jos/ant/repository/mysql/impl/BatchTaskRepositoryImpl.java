@@ -59,6 +59,12 @@ public class BatchTaskRepositoryImpl implements BatchTaskRepository
         return batchTaskMapper.toBatchTaskResponse( batchTaskJpa.save( batchTaskMapper.toBatchTaskEntity(  batchTaskRequest ) ) );
     }
 
+    public Optional<BatchTaskResponse> update( BatchTaskRequest batchTaskRequest )
+    {
+        log.info( "{} -> update", getClass().getSimpleName() );
+        return batchTaskJpa.findById( batchTaskRequest.taskId() ).map( entity -> batchTaskJpa.save( batchTaskMapper.updateBatchTaskEntity( batchTaskRequest, entity ) ) ).map( batchTaskMapper::toBatchTaskResponse );
+    }
+
     public void deleteById( Long taskId )
     {
         log.info( "{} -> deleteById", getClass().getSimpleName() );

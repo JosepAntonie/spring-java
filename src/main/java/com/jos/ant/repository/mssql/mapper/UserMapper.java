@@ -17,5 +17,5 @@ public interface UserMapper
     List<UserResponse> toUserResponseList( List<UserEntity> userEntityList );
 
     @IgnoreAuditFields
-    void updateUserEntity( UserRequest userRequest, @MappingTarget UserEntity userEntity );
+    UserEntity updateUserEntity( UserRequest userRequest, @MappingTarget UserEntity userEntity );
 }

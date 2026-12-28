@@ -59,7 +59,7 @@ public class BatchTaskServiceImpl implements BatchTaskService
     public BatchTaskResponse update( BatchTaskRequest batchTaskRequest )
     {
         log.info( "{} -> update", getClass().getSimpleName() );
-        return findById( batchTaskRequest.taskId() ).map( t -> batchTaskRepository.save( batchTaskRequest ) ).orElseThrow( () -> new ResponseException( HttpStatus.BAD_REQUEST, "", "", "" ) );
+        return batchTaskRepository.update( batchTaskRequest ).orElseThrow( () -> new ResponseException( HttpStatus.BAD_REQUEST, "", "", "" ) );
     }
 
     @Transactional

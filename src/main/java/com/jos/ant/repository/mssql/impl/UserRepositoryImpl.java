@@ -56,10 +56,7 @@ public class UserRepositoryImpl implements UserRepository
     public Optional<UserResponse> update( UserRequest userRequest )
     {
         log.info( "{} -> update", getClass().getSimpleName() );
-        return userJpa.findById( userRequest.userId() ).map( existing -> {
-            userMapper.updateUserEntity( userRequest, existing );
-            return userMapper.toUserResponse( userJpa.save( existing ) );
-        } );
+        return userJpa.findById( userRequest.userId() ).map( entity -> userJpa.save( userMapper.updateUserEntity( userRequest, entity ) ) ).map( userMapper::toUserResponse );
     }
 
     public void deleteById( Long userId )

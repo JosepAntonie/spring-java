@@ -20,5 +20,5 @@ public interface PersonMapper
 
     @IgnoreAuditFields
     @Mapping( target = "active", ignore = true )
-    void updatePersonEntity( PersonRequest personRequest, @MappingTarget PersonEntity personEntity );
+    PersonEntity updatePersonEntity( PersonRequest personRequest, @MappingTarget PersonEntity personEntity );
 }
