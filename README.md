@@ -1,5 +1,5 @@
 # DevOps
-Spring Java 21
+Spring Java
 
 ## Docker
 1. start service
