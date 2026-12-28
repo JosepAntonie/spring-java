@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: read
+  security-events: write
 
 jobs:
   build:
@@ -43,3 +44,49 @@ jobs:
             target/*.jar
             **/target/surefire-reports/*.xml
           if-no-files-found: ignore
+
+  dependency-scanning:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy dependency scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: "0"   # "0" para observar primero; "1" para bloquear
+
+  secret-detection:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast-scan:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: java
+      - name: Set up JDK & Maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build for CodeQL
+        run: mvn -B -ntp -DskipTests compile
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
