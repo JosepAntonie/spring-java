@@ -5,6 +5,7 @@ on:
     branches: [ "main", "stage", "dev" ]
   pull_request:
     branches: [ "main", "stage", "dev" ]
+    types: [ opened, synchronize, reopened ]
   workflow_dispatch:
 
 permissions:
@@ -40,7 +41,5 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-            -Dsonar.projectKey=TU_PROJECT_KEY \
-            -Dsonar.organization=TU_ORGANIZATION_KEY \
             -Dsonar.token="${{ secrets.SONAR_TOKEN }}" \
             -Dsonar.host.url=https://sonarcloud.us
