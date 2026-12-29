@@ -34,8 +34,9 @@ Reporte (extracto):
 {payload}
 """
 
+model_name = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 response = client.models.generate_content(
-    model="gemini-2.5-flash",
+    model=model_name,
     contents=prompt,
 )
 
