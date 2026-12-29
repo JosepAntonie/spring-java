@@ -1,8 +1,12 @@
-name: 'Dependency review'
+name: 'Dependency Review'
 
 on:
+  push:
+    branches: [ "main", "stage", "dev" ]
   pull_request:
     branches: [ "main", "stage", "dev" ]
+    types: [ opened, synchronize, reopened ]
+  workflow_dispatch:
 
 permissions:
   contents: read
