@@ -13,7 +13,13 @@ data = json.loads(report_path.read_text(encoding="utf-8"))
 pom_excerpt = Path("pom.xml").read_text(encoding="utf-8")[:4000] if Path("pom.xml").exists() else ""
 
 payload = json.dumps(data)[:12000]
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+
+api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+if not api_key:
+    print("GEMINI_API_KEY no configurada; se omite el resumen de IA.")
+    raise SystemExit(0)
+
+client = genai.Client(api_key=api_key)
 
 prompt = f"""
 Eres un revisor técnico de AppSec para un proyecto Java/Spring Boot con Maven.
