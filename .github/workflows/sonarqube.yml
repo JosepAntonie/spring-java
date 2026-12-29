@@ -42,4 +42,4 @@ jobs:
           mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
             -Dsonar.projectKey=TU_PROJECT_KEY \
             -Dsonar.organization=TU_ORGANIZATION_KEY \
-            -Dsonar.host.url=https://sonarcloud.io
+            -Dsonar.host.url=https://sonarcloud.us
