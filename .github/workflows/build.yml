@@ -68,7 +68,7 @@ jobs:
 
       - name: Check security suppressions
         run: |
-          if git grep -nE "trivy:ignore:|gitleaks:allow|nosemgrep|#\s*nosec|hadolint ignore=|checkov:(skip|io/skip)"; then
+          if git grep -nE "trivy:ignore:|gitleaks:allow|nosemgrep|#\s*nosec|hadolint ignore=|checkov:(skip|io/skip)" -- . ':!.github/workflows/build.yml'; then
             echo "Se encontraron anotaciones para omitir escaneos"
             exit 1
           fi
@@ -77,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -94,7 +94,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Download SBOM
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           name: build-sca-artifacts
           path: artifacts
@@ -161,7 +161,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Download Trivy report
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           name: trivy-report
           path: trivy-report
