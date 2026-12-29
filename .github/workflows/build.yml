@@ -48,7 +48,7 @@ jobs:
       - name: Generate CycloneDX SBOM
         run: |
           mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom \
-            -DoutputFormat=json -DoutputName=sbom || true
+            -DoutputFormat=json -DoutputName=bom || true
 
       - name: Upload build & SBOM artifacts
         uses: actions/upload-artifact@v7
@@ -72,6 +72,7 @@ jobs:
             echo "Se encontraron anotaciones para omitir escaneos"
             exit 1
           fi
+
 
   secret-detection:
     runs-on: ubuntu-latest
