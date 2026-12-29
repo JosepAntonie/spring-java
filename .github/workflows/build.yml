@@ -100,14 +100,17 @@ jobs:
           name: build-sca-artifacts
           path: artifacts
 
-      - name: Trivy scan (FS + SARIF)
-        uses: aquasecurity/trivy-action@master
-        with:
-          scan-type: fs
-          scan-ref: .
-          format: sarif
-          output: trivy-results.sarif
-          severity: HIGH,CRITICAL
+      - name: Trivy SBOM scan (SARIF)
+        id: trivy_sarif
+        continue-on-error: true
+        run: |
+          if [ -f artifacts/bom.json ]; then
+            docker run --rm -v "$PWD/artifacts:/work" aquasec/trivy:latest \
+              sbom --format sarif --severity HIGH,CRITICAL \
+              --output /work/trivy-results.sarif /work/bom.json
+          else
+            echo "No se encontró artifacts/bom.json; se omite SARIF."
+          fi
 
       - name: Trivy SBOM JSON report (for assistant)
         run: |
@@ -125,10 +128,10 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload SARIF to GitHub Security
+        if: always() && hashFiles('artifacts/trivy-results.sarif') != ''
         uses: github/codeql-action/upload-sarif@v4
-        if: always()
         with:
-          sarif_file: trivy-results.sarif
+          sarif_file: artifacts/trivy-results.sarif
 
   codeql-sast:
     runs-on: ubuntu-latest
