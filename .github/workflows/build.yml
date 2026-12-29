@@ -168,7 +168,7 @@ jobs:
         continue-on-error: true
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -178,6 +178,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STEP_SUMMARY: ${{ github.event_name == 'push' && github.step_summary || '' }}
         run: |
           pip install -q google-genai
           python .github/scripts/vuln_assistant.py
