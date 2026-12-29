@@ -30,39 +30,62 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
-      - name: Set up JDK & Maven cache
+      - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      - name: Build, test & export dependency tree
+      - name: Build, test & dependency tree
         run: |
-          mvn -B -ntp verify dependency:tree -DoutputFile=target/dependency-tree.txt
+          mvn -B -ntp clean verify
+          mvn -B -ntp dependency:tree -DoutputFile=target/dependency-tree.txt
 
-      - name: Publish test & dependency summary
-        if: always()
+      - name: Generate CycloneDX SBOM
         run: |
-          {
-            echo "### Build Summary"
-            echo "- Branch: \`${{ github.ref_name }}\`"
-            echo "- Java: \`${{ env.JAVA_VERSION }}\`"
-            echo "- Surefire reports: \$(find . -path '*/target/surefire-reports/*.xml' | wc -l)"
-          } >> "$GITHUB_STEP_SUMMARY"
+          mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom \
+            -DoutputFormat=json -DoutputName=sbom || true
 
-      - name: Upload JAR, reports & dependency tree
-        if: always()
+      - name: Upload build & SBOM artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: build-artifacts
+          name: build-sca-artifacts
           path: |
-            target/*.jar
-            **/target/surefire-reports/*.xml
-            **/target/site/jacoco/**
             target/dependency-tree.txt
+            target/bom.json
+            target/site/jacoco/jacoco.xml
           if-no-files-found: ignore
+
+  anti-bypass-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Check security suppressions
+        run: |
+          if git grep -nE "trivy:ignore:|gitleaks:allow|nosemgrep|#\s*nosec|hadolint ignore=|checkov:(skip|io/skip)"; then
+            echo "Se encontraron anotaciones para omitir escaneos"
+            exit 1
+          fi
+
+  secret-detection:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml # Opcional si creas el archivo
 
   dependency-scanning:
     needs: build
@@ -71,46 +94,43 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Download build artifacts
+      - name: Download SBOM
         uses: actions/download-artifact@v4
         with:
-          name: build-artifacts
-          path: artifacts/
+          name: build-sca-artifacts
+          path: artifacts
 
-      - name: Trivy FS & dependency scan (SARIF)
-        uses: aquasecurity/trivy-action@v0.36.0
+      - name: Trivy scan (FS + SARIF)
+        uses: aquasecurity/trivy-action@master
         with:
           scan-type: fs
           scan-ref: .
-          scanners: vuln
-          severity: HIGH,CRITICAL
           format: sarif
           output: trivy-results.sarif
-          exit-code: "0"
+          severity: HIGH,CRITICAL
 
-      - name: Upload Trivy SARIF to Security tab
+      - name: Trivy SBOM JSON report (for assistant)
+        run: |
+          if [ -f artifacts/bom.json ]; then
+            docker run --rm -v "$PWD/artifacts:/work" aquasec/trivy:latest \
+              sbom --format json --output /work/trivy-sbom-report.json /work/bom.json || true
+          fi
+
+      - name: Upload Trivy JSON
+        uses: actions/upload-artifact@v6
         if: always()
+        with:
+          name: trivy-report
+          path: artifacts/trivy-sbom-report.json
+          if-no-files-found: ignore
+
+      - name: Upload SARIF to GitHub Security
         uses: github/codeql-action/upload-sarif@v4
+        if: always()
         with:
           sarif_file: trivy-results.sarif
-          category: trivy-fs
 
-  secret-detection:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout full history
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Gitleaks secret scan
-        uses: gitleaks/gitleaks-action@v3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  sast-scan:
-    needs: build
+  codeql-sast:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -119,17 +139,43 @@ jobs:
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
-          languages: java
+          languages: java-kotlin
 
-      - name: Set up JDK & Maven cache
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-          cache: maven
-
-      - name: Build for CodeQL
-        run: mvn -B -ntp -DskipTests compile
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v4
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
+
+  vulnerability-assistant:
+    if: github.event_name == 'pull_request' && vars.ENABLE_AI_ASSISTANT == 'true'
+    needs: [ dependency-scanning, secret-detection ]
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Download Trivy report
+        uses: actions/download-artifact@v4
+        with:
+          name: trivy-report
+          path: trivy-report
+        continue-on-error: true
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run AI vulnerability triage
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pip install -q google-genai
+          python .github/scripts/vuln_assistant.py
