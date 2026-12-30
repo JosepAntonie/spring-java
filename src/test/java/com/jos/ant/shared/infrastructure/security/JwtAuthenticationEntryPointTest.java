@@ -1,4 +1,4 @@
-package com.jos.ant.security;
+package com.jos.ant.shared.infrastructure.security;
 
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletRequest;
@@ -6,38 +6,39 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 
 import java.io.IOException;
 
 import static org.mockito.Mockito.*;
 
-class JwtAccessDeniedHandlerTest
+class JwtAuthenticationEntryPointTest
 {
-    private JwtAccessDeniedHandler jwtAccessDeniedHandler;
+    private JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
     @BeforeEach
     void setUp()
     {
-        jwtAccessDeniedHandler = new JwtAccessDeniedHandler();
+        jwtAuthenticationEntryPoint = new JwtAuthenticationEntryPoint();
     }
 
     @Test
-    void handle() throws IOException
+    void commence() throws IOException
     {
         HttpServletRequest httpServletRequestMock = mock( HttpServletRequest.class );
         HttpServletResponse httpServletResponseMock = mock( HttpServletResponse.class );
-        AccessDeniedException accessDeniedExceptionMock = mock( AccessDeniedException.class );
+        AuthenticationException authenticationExceptionMock = mock( AuthenticationException.class );
         ServletOutputStream servletOutputStreamMock = mock( ServletOutputStream.class );
 
         when( httpServletRequestMock.getServletPath() ).thenReturn( "/api/test" );
         when( httpServletResponseMock.getOutputStream() ).thenReturn( servletOutputStreamMock );
-        when( accessDeniedExceptionMock.getMessage() ).thenReturn( "Error Test" );
+        when( authenticationExceptionMock.getMessage() ).thenReturn( "Error Test" );
 
-        jwtAccessDeniedHandler.handle( httpServletRequestMock, httpServletResponseMock, accessDeniedExceptionMock );
+        jwtAuthenticationEntryPoint.commence(  httpServletRequestMock, httpServletResponseMock, authenticationExceptionMock );
 
-        verify( httpServletResponseMock ).setContentType( MediaType.APPLICATION_JSON_VALUE );
-        verify( httpServletResponseMock, times( 1 ) ).setStatus( HttpServletResponse.SC_FORBIDDEN );
+        verify( httpServletResponseMock, times( 1 ) ).setContentType( MediaType.APPLICATION_JSON_VALUE );
+        verify( httpServletResponseMock, times( 1 ) ).setStatus( HttpServletResponse.SC_UNAUTHORIZED );
         verify( httpServletResponseMock, times( 1 ) ).getOutputStream();
+
     }
 }

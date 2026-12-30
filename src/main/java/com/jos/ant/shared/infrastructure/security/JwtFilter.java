@@ -1,4 +1,4 @@
-package com.jos.ant.security;
+package com.jos.ant.shared.infrastructure.security;
 
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;

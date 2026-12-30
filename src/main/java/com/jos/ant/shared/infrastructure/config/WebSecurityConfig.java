@@ -1,8 +1,9 @@
-package com.jos.ant.config;
+package com.jos.ant.shared.infrastructure.config;
 
-import com.jos.ant.security.JwtAccessDeniedHandler;
-import com.jos.ant.security.JwtAuthenticationEntryPoint;
-import com.jos.ant.security.JwtFilter;
+import com.jos.ant.shared.infrastructure.security.JwtAccessDeniedHandler;
+import com.jos.ant.shared.infrastructure.security.JwtAuthenticationEntryPoint;
+import com.jos.ant.shared.infrastructure.security.JwtFilter;
+import com.jos.ant.shared.infrastructure.security.SpaCsrfTokenRequestHandler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.context.annotation.Bean;
@@ -11,12 +12,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -33,10 +32,10 @@ public class WebSecurityConfig
     private final JwtFilter jwtFilter;
 
     @Bean
-    public SecurityFilterChain securityFilterChain( HttpSecurity httpSecurity )
+    public SecurityFilterChain securityFilterChain( HttpSecurity httpSecurity, CookieCsrfTokenRepository cookieCsrfTokenRepository )
     {
         log.info( "{} -> securityFilterChain", getClass().getSimpleName() );
-        httpSecurity.csrf( AbstractHttpConfigurer::disable )
+        httpSecurity.csrf( csrf -> csrf.csrfTokenRepository( cookieCsrfTokenRepository ).csrfTokenRequestHandler( new SpaCsrfTokenRequestHandler() ) )
                 .cors( cors -> cors.configurationSource( corsConfigurationSource() ) )
                 .addFilterBefore( jwtFilter, UsernamePasswordAuthenticationFilter.class )
                 .exceptionHandling( exceptionHandling -> exceptionHandling
@@ -52,11 +51,11 @@ public class WebSecurityConfig
     }
 
     @Bean
-    public CsrfTokenRepository csrfTokenRepository()
+    public CookieCsrfTokenRepository cookieCsrfTokenRepository()
     {
         log.info( "{} -> csrfTokenRepository", getClass().getSimpleName() );
-        CookieCsrfTokenRepository cookieCsrfTokenRepository = new CookieCsrfTokenRepository();
-        cookieCsrfTokenRepository.setCookieCustomizer( customizer -> customizer.maxAge(Duration.ofMinutes( 30 ) ) );
+        CookieCsrfTokenRepository cookieCsrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        cookieCsrfTokenRepository.setCookieCustomizer( customizer -> customizer.maxAge( Duration.ofMinutes( 30 ) ).path( "/" ).secure( Boolean.TRUE ).sameSite( "Lax" ) );
         return cookieCsrfTokenRepository;
     }
 

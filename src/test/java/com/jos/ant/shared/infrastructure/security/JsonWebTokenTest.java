@@ -1,4 +1,4 @@
-package com.jos.ant.security;
+package com.jos.ant.shared.infrastructure.security;
 
 import com.jos.ant.auth.domain.port.out.KeycloakClientPort;
 import io.jsonwebtoken.Claims;

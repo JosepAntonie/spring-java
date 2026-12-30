@@ -1,10 +1,11 @@
-package com.jos.ant.config;
+package com.jos.ant.shared.infrastructure.config;
 
-import com.jos.ant.security.JwtFilter;
+import com.jos.ant.shared.infrastructure.security.JwtFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.DefaultSecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,16 +25,17 @@ class WebSecurityConfigTest
     {
         HttpSecurity httpSecurity = mock( HttpSecurity.class, RETURNS_DEEP_STUBS );
         DefaultSecurityFilterChain expectedChain = mock( DefaultSecurityFilterChain.class );
+        CookieCsrfTokenRepository cookieCsrfTokenRepository = webSecurityConfig.cookieCsrfTokenRepository();
 
         when( httpSecurity.build() ).thenReturn( expectedChain );
-        assertNotNull( webSecurityConfig.securityFilterChain( httpSecurity ) );
+        assertNotNull( webSecurityConfig.securityFilterChain( httpSecurity, cookieCsrfTokenRepository ) );
         verify( httpSecurity ).build();
     }
 
     @Test
     void csrfTokenRepository()
     {
-        assertNotNull( webSecurityConfig.csrfTokenRepository() );
+        assertNotNull( webSecurityConfig.cookieCsrfTokenRepository() );
     }
 
     @Test

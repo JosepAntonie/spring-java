@@ -74,6 +74,6 @@ public class AuthRestImpl implements AuthRest
 
     private ResponseCookie buildResponseCookie( AuthCookie authCookie )
     {
-        return ResponseCookie.from( authCookie.cookieName(), authCookie.cookieValue() ).httpOnly( Boolean.TRUE ).secure( Boolean.TRUE ).sameSite( "None" ).path( "/" ).maxAge( authCookie.expiresIn() ).build();
+        return ResponseCookie.from( authCookie.cookieName(), authCookie.cookieValue() ).httpOnly( Boolean.TRUE ).secure( Boolean.TRUE ).sameSite( "Lax" ).path( "/" ).maxAge( authCookie.expiresIn() ).build();
     }
 }

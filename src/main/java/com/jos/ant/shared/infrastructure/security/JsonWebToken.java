@@ -1,4 +1,4 @@
-package com.jos.ant.security;
+package com.jos.ant.shared.infrastructure.security;
 
 import com.jos.ant.auth.domain.port.out.KeycloakClientPort;
 import io.jsonwebtoken.*;
@@ -18,7 +18,7 @@ public class JsonWebToken
 
     public Claims getClaims( String token )
     {
-        log.info( "{} ->  getClaims", getClass().getSimpleName() );
+        log.info( "{} -> getClaims", getClass().getSimpleName() );
         Claims claims = null;
         try
         {
