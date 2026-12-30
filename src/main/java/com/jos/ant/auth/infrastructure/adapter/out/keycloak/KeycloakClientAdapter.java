@@ -1,17 +1,17 @@
-package com.jos.ant.service.impl;
+package com.jos.ant.auth.infrastructure.adapter.out.keycloak;
 
-import com.jos.ant.common.model.AuthStorage;
-import com.jos.ant.common.payload.response.AuthTokenResponse;
-import com.jos.ant.common.payload.response.AuthUserInfoResponse;
-import com.jos.ant.common.payload.response.AuthValidateResponse;
+import com.jos.ant.auth.domain.port.out.KeycloakClientPort;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthAuthorizeResponse;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthTokenResponse;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthUserInfoResponse;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthValidateResponse;
 import com.jos.ant.common.properties.AuthProperties;
-import com.jos.ant.service.AuthService;
-import com.jos.ant.service.util.AuthUtil;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.util.AuthUtil;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -20,14 +20,14 @@ import reactor.core.publisher.Mono;
 import java.security.PublicKey;
 
 @Log4j2
-@Service
-public class AuthServiceImpl implements AuthService
+@Component
+public class KeycloakClientAdapter implements KeycloakClientPort
 {
     private final AuthProperties authProperties;
     private final WebClient webClient;
 
     @Autowired
-    public AuthServiceImpl( AuthProperties authProperties, WebClient.Builder webClientBuilder )
+    public KeycloakClientAdapter( AuthProperties authProperties, WebClient.Builder webClientBuilder )
     {
         this.authProperties = authProperties;
         this.webClient = webClientBuilder.baseUrl( authProperties.baseUrl() ).build();
@@ -39,18 +39,19 @@ public class AuthServiceImpl implements AuthService
         return AuthUtil.getPublicKey( keyId, webClient.get().uri( authProperties.keysApi() ).retrieve().bodyToMono( String.class ).block() );
     }
 
-    public String getAuthorize()
+    public AuthAuthorizeResponse getAuthorize()
     {
         log.info( "{} -> getAuthorize", getClass().getSimpleName() );
-        return getUri( authProperties.baseUrl(), authProperties.authorizeApi(), AuthUtil.authorizeRequest( authProperties.clientId(), authProperties.callbackRedirectUri() ) );
+        AuthAuthorizeResponse authAuthorizeResponse = AuthUtil.authorizeRequest( authProperties.clientId(), authProperties.callbackRedirectUri() );
+        return new AuthAuthorizeResponse( authAuthorizeResponse.codeVerifier(), getUri( authProperties.baseUrl(), authProperties.authorizeApi(), authAuthorizeResponse.redirectUri() ) );
     }
 
-    public AuthTokenResponse getToken( String code )
+    public AuthTokenResponse getToken( String codeVerifier, String code )
     {
         log.info( "{} -> getToken", getClass().getSimpleName() );
         return webClient.post().uri( authProperties.tokenApi() )
                 .header( HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_FORM_URLENCODED_VALUE )
-                .body( BodyInserters.fromFormData( AuthUtil.tokenRequest( authProperties.clientId(), authProperties.clientSecret(), code, authProperties.callbackRedirectUri() ) ) )
+                .body( BodyInserters.fromFormData( AuthUtil.tokenRequest( authProperties.clientId(), authProperties.clientSecret(), code, authProperties.callbackRedirectUri(), codeVerifier ) ) )
                 .retrieve().onStatus(
                         status -> status.is4xxClientError() || status.is5xxServerError(),
                         clientResponse -> handleClientError( clientResponse, "Error Get Token" )
@@ -95,10 +96,10 @@ public class AuthServiceImpl implements AuthService
                 ).bodyToMono( Void.class ).block();
     }
 
-    public String getLogout()
+    public String getLogout( String tokenId )
     {
         log.info( "{} -> getLogout", getClass().getSimpleName() );
-        return getUri( authProperties.baseUrl(), authProperties.logoutApi(), AuthUtil.logoutRequest( AuthStorage.getAuthTokenResponse().tokenId(), authProperties.logoutRedirectUri() ) );
+        return getUri( authProperties.baseUrl(), authProperties.logoutApi(), AuthUtil.logoutRequest( tokenId, authProperties.logoutRedirectUri() ) );
     }
 
     private String getUri( String baseUrl, String api, String parameters )

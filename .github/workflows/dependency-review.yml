@@ -1,8 +1,9 @@
-name: 'Dependency review'
+name: 'Dependency Review'
 
 on:
   pull_request:
     branches: [ "main", "stage", "dev" ]
+  workflow_dispatch:
 
 permissions:
   contents: read

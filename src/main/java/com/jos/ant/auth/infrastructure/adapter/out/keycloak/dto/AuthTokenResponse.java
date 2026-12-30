@@ -1,4 +1,4 @@
-package com.jos.ant.common.payload.response;
+package com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -14,4 +14,5 @@ public record AuthTokenResponse(
         @JsonProperty( "refresh_expires_in" ) Integer refreshExpiresIn,
         @JsonProperty( "not-before_policy" ) Integer notBeforePolicy
 )
-{}
+{
+}

@@ -1,6 +1,6 @@
-package com.jos.ant.service.util;
+package com.jos.ant.auth.infrastructure.adapter.out.keycloak.util;
 
-import com.jos.ant.common.model.AuthStorage;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthAuthorizeResponse;
 import lombok.extern.log4j.Log4j2;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -21,6 +21,10 @@ public class AuthUtil
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final String CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
+    private record AuthCode( String verifier, String challenge )
+    {
+    }
+
     private AuthUtil()
     {
     }
@@ -35,11 +39,10 @@ public class AuthUtil
         return Base64.getUrlEncoder().withoutPadding().encodeToString( value );
     }
 
-    private static String codeChallenge() throws NoSuchAlgorithmException
+    private static AuthCode codeChallenge() throws NoSuchAlgorithmException
     {
         String codeVerifier = generateRandomString();
-        AuthStorage.setCodeVerifier( codeVerifier );
-        return base64URLEncode( MessageDigest.getInstance( "SHA-256" ).digest( codeVerifier.getBytes( StandardCharsets.UTF_8 ) ) );
+        return new AuthCode( codeVerifier, base64URLEncode( MessageDigest.getInstance( "SHA-256" ).digest( codeVerifier.getBytes( StandardCharsets.UTF_8 ) ) ) );
     }
 
     private static MultiValueMap<String, String> createParams( String[] keys, String[] values )
@@ -58,27 +61,29 @@ public class AuthUtil
                 .collect( Collectors.joining( "&" ) );
     }
 
-    public static String authorizeRequest( String clientId, String redirectUri )
+    public static AuthAuthorizeResponse authorizeRequest( String clientId, String redirectUri )
     {
-        String[] keys = new String[] {};
-        String[] values = new String[] {};
+        String[] keys = {};
+        String[] values = {};
         try
         {
+            AuthCode code = codeChallenge();
             keys = new String[] { "client_id", "redirect_uri", "response_type", "code_challenge", "code_challenge_method", "scope", "state" };
-            values = new String[] { clientId, redirectUri, "code", codeChallenge(), "S256", "openid profile email offline_access", "1" };
+            values = new String[] { clientId, redirectUri, "code", code.challenge(), "S256", "openid profile email offline_access", "1" };
+            return new AuthAuthorizeResponse( code.verifier, toQueryParams( createParams( keys, values ) ) );
         }
         catch ( NoSuchAlgorithmException e )
         {
             log.error( "NoSuchAlgorithmException", e );
         }
 
-        return toQueryParams( createParams( keys, values ) );
+        return new AuthAuthorizeResponse( null, toQueryParams( createParams( keys, values ) ) );
     }
 
-    public static MultiValueMap<String, String> tokenRequest( String clientId, String clientSecret, String code, String redirectUri )
+    public static MultiValueMap<String, String> tokenRequest( String clientId, String clientSecret, String code, String redirectUri, String codeVerifier )
     {
         String[] key = { "client_id", "client_secret", "grant_type", "code", "redirect_uri", "code_verifier" };
-        String[] value = { clientId, clientSecret, "authorization_code", code, redirectUri, AuthStorage.getCodeVerifier() };
+        String[] value = { clientId, clientSecret, "authorization_code", code, redirectUri, codeVerifier };
         return createParams( key, value );
     }
 
