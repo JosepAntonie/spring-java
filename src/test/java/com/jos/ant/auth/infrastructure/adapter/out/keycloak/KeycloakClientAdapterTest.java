@@ -1,13 +1,13 @@
-package com.jos.ant.service;
+package com.jos.ant.auth.infrastructure.adapter.out.keycloak;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.jos.ant.common.model.AuthStorage;
-import com.jos.ant.common.payload.response.AuthTokenResponse;
-import com.jos.ant.common.payload.response.AuthUserInfoResponse;
-import com.jos.ant.common.payload.response.AuthValidateResponse;
+import com.jos.ant.auth.domain.port.out.KeycloakClientPort;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthAuthorizeResponse;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthTokenResponse;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthUserInfoResponse;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthValidateResponse;
 import com.jos.ant.common.properties.AuthProperties;
-import com.jos.ant.service.impl.AuthServiceImpl;
-import com.jos.ant.service.util.AuthUtil;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.util.AuthUtil;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -24,17 +24,24 @@ import java.io.IOException;
 import java.security.PublicKey;
 import java.util.Objects;
 
-import static org.mockito.Mockito.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
-class AuthServiceTest
+class KeycloakClientAdapterTest
 {
     private MockWebServer mockWebServer;
-    private AuthService authService;
+    private KeycloakClientPort keycloakClientPort;
     private AuthProperties authProperties;
 
     private MockedStatic<AuthUtil> authUtilMockedStatic;
-    private MockedStatic<AuthStorage> authStorageMockedStatic;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -49,10 +56,9 @@ class AuthServiceTest
         when( authProperties.baseUrl() ).thenReturn( baseUrl );
 
         WebClient.Builder builder = WebClient.builder();
-        authService = new AuthServiceImpl( authProperties, builder );
+        keycloakClientPort = new KeycloakClientAdapter( authProperties, builder );
 
         authUtilMockedStatic = mockStatic( AuthUtil.class );
-        authStorageMockedStatic = mockStatic( AuthStorage.class );
     }
 
     @AfterEach
@@ -60,7 +66,6 @@ class AuthServiceTest
     {
         mockWebServer.shutdown();
         authUtilMockedStatic.close();
-        authStorageMockedStatic.close();
     }
 
     @Test
@@ -72,7 +77,7 @@ class AuthServiceTest
         mockWebServer.enqueue( new MockResponse().setResponseCode( 200 ).setHeader( HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE ).setBody( mockJwksJson ) );
         authUtilMockedStatic.when( () -> AuthUtil.getPublicKey(  eq( "key-123" ), anyString() ) ).thenReturn( mockPublicKey );
 
-        PublicKey result = authService.getPublicKey( "key-123" );
+        PublicKey result = keycloakClientPort.getPublicKey( "key-123" );
         assertNotNull( result );
         assertEquals( mockPublicKey, result );
 
@@ -87,12 +92,12 @@ class AuthServiceTest
         when( authProperties.authorizeApi() ).thenReturn( "/authorize" );
         when( authProperties.clientId() ).thenReturn( "client-id" );
         when( authProperties.callbackRedirectUri() ).thenReturn( "http://localhost:8080/callback" );
-        authUtilMockedStatic.when( () -> AuthUtil.authorizeRequest( anyString(), anyString() ) ).thenReturn( "response_type=code&client_id=client-id-123" );
-        String resultUrl = authService.getAuthorize();
+        authUtilMockedStatic.when( () -> AuthUtil.authorizeRequest( anyString(), anyString() ) ).thenReturn( new AuthAuthorizeResponse( "verifier", "response_type=code&client_id=client-id-123" ) );
+        AuthAuthorizeResponse resultUrl = keycloakClientPort.getAuthorize();
 
         assertNotNull( resultUrl );
-        assertTrue( resultUrl.startsWith( authProperties.baseUrl() ) );
-        assertTrue( resultUrl.contains( "/authorize?response_type=code&client_id=client-id-123" ) );
+        assertTrue( resultUrl.redirectUri().startsWith( authProperties.baseUrl() ) );
+        assertTrue( resultUrl.redirectUri().contains( "/authorize?response_type=code&client_id=client-id-123" ) );
     }
 
     @Test
@@ -104,8 +109,8 @@ class AuthServiceTest
         when( authProperties.callbackRedirectUri() ).thenReturn( "http://localhost:8080/callback" );
 
         mockWebServer.enqueue( new MockResponse().setResponseCode( 200 ).setHeader( HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE ).setBody( objectMapper.writeValueAsString( mock ( AuthTokenResponse.class ) ) ) );
-        authUtilMockedStatic.when( () -> AuthUtil.tokenRequest( anyString(), anyString(), anyString(), anyString() ) ).thenReturn( new LinkedMultiValueMap<>() );
-        AuthTokenResponse actualResponse = authService.getToken( "auth-code-001" );
+        authUtilMockedStatic.when( () -> AuthUtil.tokenRequest( anyString(), anyString(), anyString(), anyString(), anyString() ) ).thenReturn( new LinkedMultiValueMap<>() );
+        AuthTokenResponse actualResponse = keycloakClientPort.getToken(  "verifier","auth-code-001" );
 
         assertNotNull( actualResponse );
 
@@ -123,12 +128,12 @@ class AuthServiceTest
         when( authProperties.clientSecret() ).thenReturn( "client-secret" );
         when( authProperties.callbackRedirectUri() ).thenReturn( "http://localhost:8080/callback" );
         mockWebServer.enqueue( new MockResponse().setResponseCode( 400 ).setBody( "{\"error\": \"invalid_grant\"}" ) );
-        authUtilMockedStatic.when( () -> AuthUtil.tokenRequest( anyString(), anyString(), anyString(), anyString() ) ).thenReturn( new LinkedMultiValueMap<>() );
-        RuntimeException exception = assertThrows( RuntimeException.class, () -> authService.getToken( "access-token" ) );
+        authUtilMockedStatic.when( () -> AuthUtil.tokenRequest( anyString(), anyString(), anyString(), anyString(), anyString() ) ).thenReturn( new LinkedMultiValueMap<>() );
+        RuntimeException exception = assertThrows( RuntimeException.class, () -> keycloakClientPort.getToken( "verifier", "access-token" ) );
         assertEquals( "Error Get Token", exception.getMessage() );
 
         mockWebServer.enqueue( new MockResponse().setResponseCode( 500 ).setBody( "{\"error\": \"invalid_grant\"}" ) );
-        exception = assertThrows( RuntimeException.class, () -> authService.getToken( "access-token" ) );
+        exception = assertThrows( RuntimeException.class, () -> keycloakClientPort.getToken( "verifier", "access-token" ) );
         assertEquals( "Error Get Token", exception.getMessage() );
     }
 
@@ -141,7 +146,7 @@ class AuthServiceTest
 
         mockWebServer.enqueue( new MockResponse().setResponseCode( 200 ).setHeader( HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE ).setBody( objectMapper.writeValueAsString( mock( AuthValidateResponse.class ) ) ) );
         authUtilMockedStatic.when( () -> AuthUtil.validateRequest( anyString() ) ).thenReturn( new LinkedMultiValueMap<>() );
-        AuthValidateResponse actualResponse = authService.getValidate( "access-token" );
+        AuthValidateResponse actualResponse = keycloakClientPort.getValidate( "access-token" );
 
         assertNotNull( actualResponse );
 
@@ -162,11 +167,11 @@ class AuthServiceTest
         mockWebServer.enqueue( new MockResponse().setResponseCode( 400 ).setBody( "{\"error\": \"invalid_grant\"}" ) );
         authUtilMockedStatic.when( () -> AuthUtil.validateRequest( anyString() ) ).thenReturn( new LinkedMultiValueMap<>() );
 
-        RuntimeException exception = assertThrows( RuntimeException.class, () -> authService.getValidate( "access-token" ) );
+        RuntimeException exception = assertThrows( RuntimeException.class, () -> keycloakClientPort.getValidate( "access-token" ) );
         assertEquals( "Error Get Validate", exception.getMessage() );
 
         mockWebServer.enqueue( new MockResponse().setResponseCode( 500 ).setBody( "{\"error\": \"invalid_grant\"}" ) );
-        exception = assertThrows( RuntimeException.class, () -> authService.getValidate( "access-token" ) );
+        exception = assertThrows( RuntimeException.class, () -> keycloakClientPort.getValidate( "access-token" ) );
         assertEquals( "Error Get Validate", exception.getMessage() );
     }
 
@@ -175,7 +180,7 @@ class AuthServiceTest
     {
         when( authProperties.userInfoApi() ).thenReturn( "/user-info" );
         mockWebServer.enqueue( new MockResponse().setResponseCode( 200 ).setHeader( HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE ).setBody( objectMapper.writeValueAsString( mock( AuthUserInfoResponse.class ) ) ) );
-        AuthUserInfoResponse actualResponse = authService.getUserInfo( "access-token" );
+        AuthUserInfoResponse actualResponse = keycloakClientPort.getUserInfo( "access-token" );
         assertNotNull( actualResponse );
 
         RecordedRequest request = mockWebServer.takeRequest();
@@ -189,11 +194,11 @@ class AuthServiceTest
     {
         when( authProperties.userInfoApi() ).thenReturn( "/user-info" );
         mockWebServer.enqueue( new MockResponse().setResponseCode( 400 ).setBody( "{\"error\": \"invalid_grant\"}" ) );
-        RuntimeException exception = assertThrows( RuntimeException.class, () -> authService.getUserInfo( "access-token" ) );
+        RuntimeException exception = assertThrows( RuntimeException.class, () -> keycloakClientPort.getUserInfo( "access-token" ) );
         assertEquals( "Error Get UserInfo", exception.getMessage() );
 
         mockWebServer.enqueue( new MockResponse().setResponseCode( 500 ).setBody( "{\"error\": \"invalid_grant\"}" ) );
-        exception = assertThrows( RuntimeException.class, () -> authService.getUserInfo( "access-token" ) );
+        exception = assertThrows( RuntimeException.class, () -> keycloakClientPort.getUserInfo( "access-token" ) );
         assertEquals( "Error Get UserInfo", exception.getMessage() );
     }
 
@@ -206,7 +211,7 @@ class AuthServiceTest
         mockWebServer.enqueue( new MockResponse().setResponseCode( 200 ) );
         authUtilMockedStatic.when( () -> AuthUtil.revokeRequest( anyString() ) ).thenReturn( new LinkedMultiValueMap<>() );
 
-        assertDoesNotThrow( () -> authService.getRevoke( "access-token" ) );
+        assertDoesNotThrow( () -> keycloakClientPort.getRevoke( "access-token" ) );
         RecordedRequest request = mockWebServer.takeRequest();
         assertEquals( "POST", request.getMethod() );
         assertEquals( "/revoke", request.getPath() );
@@ -220,11 +225,11 @@ class AuthServiceTest
         when( authProperties.clientSecret() ).thenReturn( "client-secret" );
         mockWebServer.enqueue( new MockResponse().setResponseCode( 400 ).setBody( "{\"error\": \"invalid_grant\"}" ) );
         authUtilMockedStatic.when( () -> AuthUtil.revokeRequest( anyString() ) ).thenReturn( new LinkedMultiValueMap<>() );
-        RuntimeException exception = assertThrows( RuntimeException.class, () -> authService.getRevoke( "access-token" ) );
+        RuntimeException exception = assertThrows( RuntimeException.class, () -> keycloakClientPort.getRevoke( "access-token" ) );
         assertEquals( "Error Get Revoke", exception.getMessage() );
 
         mockWebServer.enqueue( new MockResponse().setResponseCode( 500 ).setBody( "{\"error\": \"invalid_grant\"}" ) );
-        exception = assertThrows( RuntimeException.class, () -> authService.getRevoke( "access-token" ) );
+        exception = assertThrows( RuntimeException.class, () -> keycloakClientPort.getRevoke( "access-token" ) );
         assertEquals( "Error Get Revoke", exception.getMessage() );
     }
 
@@ -235,10 +240,8 @@ class AuthServiceTest
         when( tokenResponseMock.tokenId() ).thenReturn( "token-id" );
         when( authProperties.logoutApi() ).thenReturn( "/logout" );
         when( authProperties.logoutRedirectUri() ).thenReturn( "http://localhost:8080/logout-callback" );
-        // noinspection ResultOfMethodCallIgnored
-        authStorageMockedStatic.when( AuthStorage::getAuthTokenResponse ).thenReturn( tokenResponseMock );
         authUtilMockedStatic.when( () -> AuthUtil.logoutRequest( eq( "token-id" ), anyString() ) ).thenReturn( "id_token_hint=id-token-abc" );
-        String logoutUrl = authService.getLogout();
+        String logoutUrl = keycloakClientPort.getLogout( "token-id" );
         assertNotNull( logoutUrl );
         assertTrue( logoutUrl.contains( "/logout?id_token_hint=id-token-abc" ) );
     }

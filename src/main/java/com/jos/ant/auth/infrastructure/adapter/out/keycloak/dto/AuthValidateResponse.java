@@ -1,4 +1,4 @@
-package com.jos.ant.common.payload.response;
+package com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 

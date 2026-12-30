@@ -1,14 +1,14 @@
-package com.jos.ant.service.util;
+package com.jos.ant.auth.infrastructure.adapter.out.keycloak.util;
 
-import com.jos.ant.common.model.AuthStorage;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthAuthorizeResponse;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.util.MultiValueMap;
 
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
 import java.security.interfaces.RSAPublicKey;
 import java.util.Base64;
@@ -18,34 +18,33 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AuthUtilTest
 {
-    private MockedStatic<AuthStorage> authStorageMockedStatic;
-
-    @BeforeEach
-    void setUp()
-    {
-        authStorageMockedStatic = mockStatic( AuthStorage.class );
-    }
-
-    @AfterEach
-    void setDown()
-    {
-        authStorageMockedStatic.close();
-    }
-
     @Test
     void authorizeRequest()
     {
-        String result = AuthUtil.authorizeRequest( "client-id", "http://localhost:8080/redirect-uri" );
+        AuthAuthorizeResponse result = AuthUtil.authorizeRequest( "client-id", "http://localhost:8080/redirect-uri" );
         assertNotNull( result );
-        assertTrue( result.contains( "client_id=client-id" ) );
-        assertTrue( result.contains( "redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fredirect-uri" ) );
-        assertTrue( result.contains( "response_type=code" ) );
-        assertTrue( result.contains( "code_challenge=" ) );
-        assertTrue( result.contains( "code_challenge_method=S256" ) );
-        assertTrue( result.contains( "scope=openid+profile+email+offline_access" ) );
-        assertTrue( result.contains( "state=1" ) );
+        assertTrue( result.redirectUri().contains( "client_id=client-id" ) );
+        assertTrue( result.redirectUri().contains( "redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fredirect-uri" ) );
+        assertTrue( result.redirectUri().contains( "response_type=code" ) );
+        assertTrue( result.redirectUri().contains( "code_challenge=" ) );
+        assertTrue( result.redirectUri().contains( "code_challenge_method=S256" ) );
+        assertTrue( result.redirectUri().contains( "scope=openid+profile+email+offline_access" ) );
+        assertTrue( result.redirectUri().contains( "state=1" ) );
+    }
 
-        authStorageMockedStatic.verify( () -> AuthStorage.setCodeVerifier( anyString() ), times( 1 ) );
+    @Test
+    void authorizeRequestWhenAlgorithmMissing()
+    {
+        try ( MockedStatic<MessageDigest> mockedDigest = mockStatic( MessageDigest.class) )
+        {
+            mockedDigest.when( () -> MessageDigest.getInstance( "SHA-256" ) ).thenThrow( new NoSuchAlgorithmException( "SHA-256" ) );
+
+            AuthAuthorizeResponse result = AuthUtil.authorizeRequest( "client-id", "http://localhost:8080/redirect-uri" );
+
+            assertNotNull( result );
+            assertNull( result.codeVerifier() );
+            assertEquals( "", result.redirectUri() );
+        }
     }
 
     @Test
@@ -55,11 +54,9 @@ class AuthUtilTest
         String clientSecret = "client-secret";
         String code = "code";
         String redirectUri = "http://localhost:8080/redirect-uri";
-        String mockedVerifier = "verifier";
+        String codeVerifier = "verifier";
 
-        // noinspection ResultOfMethodCallIgnored
-        authStorageMockedStatic.when( AuthStorage::getCodeVerifier ).thenReturn( mockedVerifier );
-        MultiValueMap<String, String> result = AuthUtil.tokenRequest( clientId, clientSecret, code, redirectUri );
+        MultiValueMap<String, String> result = AuthUtil.tokenRequest( clientId, clientSecret, code, redirectUri, codeVerifier );
 
         assertNotNull( result );
         assertEquals( clientId, result.getFirst( "client_id" ) );
@@ -67,7 +64,7 @@ class AuthUtilTest
         assertEquals( "authorization_code", result.getFirst( "grant_type" ) );
         assertEquals( code, result.getFirst( "code" ) );
         assertEquals( redirectUri, result.getFirst( "redirect_uri" ) );
-        assertEquals( mockedVerifier, result.getFirst( "code_verifier" ) );
+        assertEquals( codeVerifier, result.getFirst( "code_verifier" ) );
     }
 
     @Test

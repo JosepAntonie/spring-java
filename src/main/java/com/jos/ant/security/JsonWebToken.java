@@ -1,6 +1,6 @@
 package com.jos.ant.security;
 
-import com.jos.ant.service.AuthService;
+import com.jos.ant.auth.domain.port.out.KeycloakClientPort;
 import io.jsonwebtoken.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -14,7 +14,7 @@ import java.util.Base64;
 @RequiredArgsConstructor
 public class JsonWebToken
 {
-    private final AuthService authService;
+    private final KeycloakClientPort keycloakClientPort;
 
     public Claims getClaims( String token )
     {
@@ -22,7 +22,7 @@ public class JsonWebToken
         Claims claims = null;
         try
         {
-            claims = Jwts.parser().verifyWith( authService.getPublicKey( getKeyId( token ) ) ).build().parseSignedClaims( token ).getPayload();
+            claims = Jwts.parser().verifyWith( keycloakClientPort.getPublicKey( getKeyId( token ) ) ).build().parseSignedClaims( token ).getPayload();
         }
         catch ( JwtException | IllegalArgumentException e )
         {
