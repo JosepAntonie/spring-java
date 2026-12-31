@@ -29,7 +29,7 @@ class AuthUtilTest
         assertTrue( result.redirectUri().contains( "code_challenge=" ) );
         assertTrue( result.redirectUri().contains( "code_challenge_method=S256" ) );
         assertTrue( result.redirectUri().contains( "scope=openid+profile+email+offline_access" ) );
-        assertTrue( result.redirectUri().contains( "state=1" ) );
+        assertTrue( result.redirectUri().contains( "state=" ) );
     }
 
     @Test

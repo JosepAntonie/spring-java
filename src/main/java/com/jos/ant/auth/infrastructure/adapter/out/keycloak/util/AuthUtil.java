@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.Base64;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Log4j2
@@ -69,7 +70,7 @@ public class AuthUtil
         {
             AuthCode code = codeChallenge();
             keys = new String[] { "client_id", "redirect_uri", "response_type", "code_challenge", "code_challenge_method", "scope", "state" };
-            values = new String[] { clientId, redirectUri, "code", code.challenge(), "S256", "openid profile email offline_access", "1" };
+            values = new String[] { clientId, redirectUri, "code", code.challenge(), "S256", "openid profile email offline_access", UUID.randomUUID().toString() };
             return new AuthAuthorizeResponse( code.verifier, toQueryParams( createParams( keys, values ) ) );
         }
         catch ( NoSuchAlgorithmException e )

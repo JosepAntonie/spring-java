@@ -1,6 +1,6 @@
 services:
   backend:
-    container_name: spring-java-21-container
+    container_name: spring-java-container
     restart: no
     build:
       context: .

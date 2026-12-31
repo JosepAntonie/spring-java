@@ -29,7 +29,7 @@ public class AuthRestImpl implements AuthRest
     }
 
     @GetMapping( "/token" )
-    public ResponseEntity<Void> getToken( @CookieValue( "CODE_VERIFIER" ) String codeVerifier, @RequestParam( value = "code" ) String code )
+    public ResponseEntity<Void> getToken( @CookieValue( "CODE_VERIFIER" ) String codeVerifier, @RequestParam( "code" ) String code )
     {
         log.debug( "REST API -> getToken" );
         return ResponseEntity.status( HttpStatus.FOUND ).headers( buildHeaders( authService.getToken( codeVerifier, code ) ) ).build();

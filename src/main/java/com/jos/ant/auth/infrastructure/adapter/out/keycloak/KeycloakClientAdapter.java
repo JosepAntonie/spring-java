@@ -64,7 +64,7 @@ public class KeycloakClientAdapter implements KeycloakClientPort
         return webClient.post().uri( authProperties.validateApi() )
                 .headers( header -> header.setBasicAuth( authProperties.clientId(), authProperties.clientSecret() ) )
                 .header( HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_FORM_URLENCODED_VALUE )
-                .body( BodyInserters.fromFormData( AuthUtil.validateRequest( accessToken) ) )
+                .body( BodyInserters.fromFormData( AuthUtil.validateRequest( accessToken ) ) )
                 .retrieve().onStatus(
                         status -> status.is4xxClientError() || status.is5xxServerError(),
                         clientResponse -> handleClientError( clientResponse, "Error Get Validate" )

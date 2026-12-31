@@ -78,6 +78,7 @@ public class StartCommandLineRunner implements CommandLineRunner
         person.setBirthday( LocalDate.of( 1995, 10, 9 ) );
         person.setMail( "insomniantonio@icloud.com" );
         person.setTelephone( "5537552486" );
+        person.setActive( Boolean.TRUE );
         return person;
     }
 }
