@@ -1,7 +1,7 @@
 package com.jos.ant.batch.reader;
 
-import com.jos.ant.repository.mssql.entity.PersonEntity;
-import com.jos.ant.repository.mssql.jpa.PersonJpa;
+import com.jos.ant.user.infrastructure.adapter.out.persistence.entity.PersonEntity;
+import com.jos.ant.user.infrastructure.adapter.out.persistence.jpa.PersonJpa;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.batch.infrastructure.item.data.RepositoryItemReader;
 import org.springframework.batch.infrastructure.item.data.builder.RepositoryItemReaderBuilder;

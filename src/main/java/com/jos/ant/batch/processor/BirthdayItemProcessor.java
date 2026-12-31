@@ -1,7 +1,7 @@
 package com.jos.ant.batch.processor;
 
-import com.jos.ant.common.model.BirthdayNotification;
-import com.jos.ant.repository.mssql.entity.PersonEntity;
+import com.jos.ant.batch.model.BirthdayNotification;
+import com.jos.ant.user.infrastructure.adapter.out.persistence.entity.PersonEntity;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.batch.infrastructure.item.ItemProcessor;
 import org.springframework.stereotype.Component;
