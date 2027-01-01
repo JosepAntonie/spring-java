@@ -1,6 +1,6 @@
-package com.jos.ant.batch.writer;
+package com.jos.ant.batch.infrastructure.adapter.out.batch.writer;
 
-import com.jos.ant.batch.model.BirthdayNotification;
+import com.jos.ant.batch.domain.model.BirthdayNotification;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.batch.infrastructure.item.ItemWriter;

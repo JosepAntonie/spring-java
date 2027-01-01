@@ -1,6 +1,6 @@
-package com.jos.ant.batch.job;
+package com.jos.ant.batch.infrastructure.adapter.in.batch.job;
 
-import com.jos.ant.batch.model.BirthdayNotification;
+import com.jos.ant.batch.domain.model.BirthdayNotification;
 import com.jos.ant.user.infrastructure.adapter.out.persistence.entity.PersonEntity;
 
 import lombok.RequiredArgsConstructor;
