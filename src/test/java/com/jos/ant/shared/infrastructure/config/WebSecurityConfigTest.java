@@ -1,9 +1,10 @@
 package com.jos.ant.shared.infrastructure.config;
 
-import com.jos.ant.shared.infrastructure.security.JwtFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
@@ -14,10 +15,10 @@ class WebSecurityConfigTest
 {
     private WebSecurityConfig webSecurityConfig;
 
-    @BeforeEach
+    @BeforeEach @SuppressWarnings( "unchecked" )
     void setUp()
     {
-        webSecurityConfig = new WebSecurityConfig( mock( JwtFilter.class ) );
+        webSecurityConfig = new WebSecurityConfig( mock( BearerTokenResolver.class ), mock( Converter.class ) );
     }
 
     @Test

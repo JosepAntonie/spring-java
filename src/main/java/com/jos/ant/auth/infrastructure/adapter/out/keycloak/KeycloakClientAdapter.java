@@ -33,12 +33,6 @@ public class KeycloakClientAdapter implements KeycloakClientPort
         this.webClient = webClientBuilder.baseUrl( authProperties.baseUrl() ).build();
     }
 
-    public PublicKey getPublicKey( String keyId )
-    {
-        log.info( "{} -> getPublicKey", getClass().getSimpleName() );
-        return AuthUtil.getPublicKey( keyId, webClient.get().uri( authProperties.keysApi() ).retrieve().bodyToMono( String.class ).block() );
-    }
-
     public AuthAuthorizeResponse getAuthorize()
     {
         log.info( "{} -> getAuthorize", getClass().getSimpleName() );

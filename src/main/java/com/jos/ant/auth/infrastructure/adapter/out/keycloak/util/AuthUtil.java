@@ -2,16 +2,12 @@ package com.jos.ant.auth.infrastructure.adapter.out.keycloak.util;
 
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthAuthorizeResponse;
 import lombok.extern.log4j.Log4j2;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
-import java.math.BigInteger;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
-import java.security.spec.RSAPublicKeySpec;
 import java.util.Base64;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -102,32 +98,5 @@ public class AuthUtil
     public static String logoutRequest( String tokenId, String loginRedirectUri )
     {
         return toQueryParams( createParams( new String[] { "id_token_hint", "post_logout_redirect_uri" }, new String[] { tokenId, loginRedirectUri } ) );
-    }
-
-    public static PublicKey getPublicKey( String keyId, String response )
-    {
-        if ( response != null )
-        {
-            JSONArray jsonKeys = new JSONObject( response ).getJSONArray( "keys" );
-            for ( int i = 0; i < jsonKeys.length(); i++ )
-            {
-                JSONObject jsonKey = jsonKeys.getJSONObject( i );
-                if ( keyId.equals( jsonKey.get( "kid" ) ) )
-                {
-                    BigInteger modulus = new BigInteger( 1, Base64.getUrlDecoder().decode( (String) jsonKey.get( "n" ) ) );
-                    BigInteger exponent = new BigInteger( 1, Base64.getUrlDecoder().decode( (String) jsonKey.get( "e" ) ) );
-                    RSAPublicKeySpec rsaPublicKeySpec = new RSAPublicKeySpec( modulus, exponent );
-                    try
-                    {
-                        return KeyFactory.getInstance( "RSA" ).generatePublic( rsaPublicKeySpec );
-                    }
-                    catch ( Exception e )
-                    {
-                        log.error( "KeyFactory Error: ", e );
-                    }
-                }
-            }
-        }
-        return null;
     }
 }

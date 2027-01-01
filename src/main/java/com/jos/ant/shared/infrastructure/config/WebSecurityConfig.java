@@ -2,19 +2,21 @@ package com.jos.ant.shared.infrastructure.config;
 
 import com.jos.ant.shared.infrastructure.security.JwtAccessDeniedHandler;
 import com.jos.ant.shared.infrastructure.security.JwtAuthenticationEntryPoint;
-import com.jos.ant.shared.infrastructure.security.JwtFilter;
 import com.jos.ant.shared.infrastructure.security.SpaCsrfTokenRequestHandler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -29,7 +31,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class WebSecurityConfig
 {
-    private final JwtFilter jwtFilter;
+    private final BearerTokenResolver cookieOrHeaderBearerTokenResolver;
+    private final Converter<Jwt, AbstractAuthenticationToken> keycloakJwtAuthenticationConverter;
 
     @Bean
     public SecurityFilterChain securityFilterChain( HttpSecurity httpSecurity, CookieCsrfTokenRepository cookieCsrfTokenRepository )
@@ -37,16 +40,18 @@ public class WebSecurityConfig
         log.info( "{} -> securityFilterChain", getClass().getSimpleName() );
         httpSecurity.csrf( csrf -> csrf.csrfTokenRepository( cookieCsrfTokenRepository ).csrfTokenRequestHandler( new SpaCsrfTokenRequestHandler() ) )
                 .cors( cors -> cors.configurationSource( corsConfigurationSource() ) )
-                .addFilterBefore( jwtFilter, UsernamePasswordAuthenticationFilter.class )
-                .exceptionHandling( exceptionHandling -> exceptionHandling
-                        .authenticationEntryPoint( new JwtAuthenticationEntryPoint() )
-                        .accessDeniedHandler( new JwtAccessDeniedHandler() ) )
                 .sessionManagement( sessionManagement -> sessionManagement
                         .sessionCreationPolicy( SessionCreationPolicy.STATELESS ) )
                 .authorizeHttpRequests( authorizeRequests -> authorizeRequests
                         .requestMatchers( HttpMethod.GET, "/api/auth/authorize", "/api/auth/token" ).permitAll()
                         .requestMatchers( "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html" ).permitAll()
-                        .anyRequest().fullyAuthenticated() );
+                        .anyRequest().fullyAuthenticated() )
+                .oauth2ResourceServer( oauth2ResourceServer -> oauth2ResourceServer
+                        .bearerTokenResolver( cookieOrHeaderBearerTokenResolver )
+                        .jwt( jwt -> jwt.jwtAuthenticationConverter( keycloakJwtAuthenticationConverter ) ) )
+                .exceptionHandling( exceptionHandling -> exceptionHandling
+                        .authenticationEntryPoint( new JwtAuthenticationEntryPoint() )
+                        .accessDeniedHandler( new JwtAccessDeniedHandler() ) );
         return httpSecurity.build();
     }
 

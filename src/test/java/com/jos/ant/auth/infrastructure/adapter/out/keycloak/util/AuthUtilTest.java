@@ -5,13 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.util.MultiValueMap;
 
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.PublicKey;
-import java.security.interfaces.RSAPublicKey;
-import java.util.Base64;
 
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -101,31 +96,5 @@ class AuthUtilTest
         assertNotNull( result );
         assertTrue( result.contains( "id_token_hint=" + tokenId ) );
         assertTrue( result.contains( "post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Flogout-callback" ) );
-    }
-
-    @Test
-    void getPublicKey() throws Exception
-    {
-        KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance( "RSA" );
-        keyPairGenerator.initialize( 2048 );
-        KeyPair keyPair = keyPairGenerator.generateKeyPair();
-        RSAPublicKey originalPublicKey = (RSAPublicKey) keyPair.getPublic();
-
-        String keyId = "key-id";
-        String modulusBase64 = Base64.getUrlEncoder().withoutPadding().encodeToString( originalPublicKey.getModulus().toByteArray() );
-        String exponentBase64 = Base64.getUrlEncoder().withoutPadding().encodeToString( originalPublicKey.getPublicExponent().toByteArray() );
-
-        String jwksResponse = String.format( "{\"keys\":[{\"kid\":\"%s\",\"kty\":\"RSA\",\"n\":\"%s\",\"e\":\"%s\"}]}", keyId, modulusBase64, exponentBase64 );
-
-        PublicKey reconstructedPublicKey = AuthUtil.getPublicKey( keyId, jwksResponse );
-
-        assertNotNull( reconstructedPublicKey );
-        assertEquals( "RSA", reconstructedPublicKey.getAlgorithm() );
-        assertArrayEquals( originalPublicKey.getEncoded(), reconstructedPublicKey.getEncoded() );
-
-        jwksResponse = "{\"keys\":[{\"kid\":\"other-key-id\",\"kty\":\"RSA\",\"n\":\"abc\",\"e\":\"AQAB\"}]}";
-        assertNull( AuthUtil.getPublicKey( "non-existent-kid", jwksResponse ) );
-        assertNull( AuthUtil.getPublicKey( "any-kid", null ) );
-
     }
 }

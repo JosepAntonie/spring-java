@@ -9,7 +9,6 @@ import java.security.PublicKey;
 
 public interface KeycloakClientPort
 {
-    PublicKey getPublicKey( String keyId );
     AuthAuthorizeResponse getAuthorize();
     AuthTokenResponse getToken( String codeVerifier, String code );
     AuthValidateResponse getValidate( String accessToken );
