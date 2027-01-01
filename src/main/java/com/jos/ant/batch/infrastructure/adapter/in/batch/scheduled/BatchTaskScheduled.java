@@ -1,4 +1,4 @@
-package com.jos.ant.batch.scheduled;
+package com.jos.ant.batch.infrastructure.adapter.in.batch.scheduled;
 
 import com.jos.ant.shared.infrastructure.exception.ApplicationException;
 import com.jos.ant.batch.infrastructure.adapter.in.rest.paylaod.BatchTaskResponse;

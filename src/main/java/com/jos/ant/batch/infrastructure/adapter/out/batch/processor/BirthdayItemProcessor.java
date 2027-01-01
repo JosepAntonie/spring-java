@@ -1,6 +1,6 @@
-package com.jos.ant.batch.processor;
+package com.jos.ant.batch.infrastructure.adapter.out.batch.processor;
 
-import com.jos.ant.batch.model.BirthdayNotification;
+import com.jos.ant.batch.domain.model.BirthdayNotification;
 import com.jos.ant.user.infrastructure.adapter.out.persistence.entity.PersonEntity;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.batch.infrastructure.item.ItemProcessor;
