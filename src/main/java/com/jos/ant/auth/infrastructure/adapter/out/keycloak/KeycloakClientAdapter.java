@@ -5,7 +5,7 @@ import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthAuthorizeRes
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthTokenResponse;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthUserInfoResponse;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthValidateResponse;
-import com.jos.ant.common.properties.AuthProperties;
+import com.jos.ant.auth.infrastructure.properties.AuthProperties;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.util.AuthUtil;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,12 +33,6 @@ public class KeycloakClientAdapter implements KeycloakClientPort
         this.webClient = webClientBuilder.baseUrl( authProperties.baseUrl() ).build();
     }
 
-    public PublicKey getPublicKey( String keyId )
-    {
-        log.info( "{} -> getPublicKey", getClass().getSimpleName() );
-        return AuthUtil.getPublicKey( keyId, webClient.get().uri( authProperties.keysApi() ).retrieve().bodyToMono( String.class ).block() );
-    }
-
     public AuthAuthorizeResponse getAuthorize()
     {
         log.info( "{} -> getAuthorize", getClass().getSimpleName() );
@@ -64,7 +58,7 @@ public class KeycloakClientAdapter implements KeycloakClientPort
         return webClient.post().uri( authProperties.validateApi() )
                 .headers( header -> header.setBasicAuth( authProperties.clientId(), authProperties.clientSecret() ) )
                 .header( HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_FORM_URLENCODED_VALUE )
-                .body( BodyInserters.fromFormData( AuthUtil.validateRequest( accessToken) ) )
+                .body( BodyInserters.fromFormData( AuthUtil.validateRequest( accessToken ) ) )
                 .retrieve().onStatus(
                         status -> status.is4xxClientError() || status.is5xxServerError(),
                         clientResponse -> handleClientError( clientResponse, "Error Get Validate" )

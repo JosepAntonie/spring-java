@@ -29,7 +29,7 @@ public class AuthRestImpl implements AuthRest
     }
 
     @GetMapping( "/token" )
-    public ResponseEntity<Void> getToken( @CookieValue( "CODE_VERIFIER" ) String codeVerifier, @RequestParam( value = "code" ) String code )
+    public ResponseEntity<Void> getToken( @CookieValue( "CODE_VERIFIER" ) String codeVerifier, @RequestParam( "code" ) String code )
     {
         log.debug( "REST API -> getToken" );
         return ResponseEntity.status( HttpStatus.FOUND ).headers( buildHeaders( authService.getToken( codeVerifier, code ) ) ).build();
@@ -74,6 +74,6 @@ public class AuthRestImpl implements AuthRest
 
     private ResponseCookie buildResponseCookie( AuthCookie authCookie )
     {
-        return ResponseCookie.from( authCookie.cookieName(), authCookie.cookieValue() ).httpOnly( Boolean.TRUE ).secure( Boolean.TRUE ).sameSite( "None" ).path( "/" ).maxAge( authCookie.expiresIn() ).build();
+        return ResponseCookie.from( authCookie.cookieName(), authCookie.cookieValue() ).httpOnly( Boolean.TRUE ).secure( Boolean.TRUE ).sameSite( "Lax" ).path( "/" ).maxAge( authCookie.expiresIn() ).build();
     }
 }

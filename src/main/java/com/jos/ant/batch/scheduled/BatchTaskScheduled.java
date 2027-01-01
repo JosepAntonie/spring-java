@@ -1,8 +1,8 @@
 package com.jos.ant.batch.scheduled;
 
-import com.jos.ant.common.exception.ApplicationException;
-import com.jos.ant.common.payload.response.BatchTaskResponse;
-import com.jos.ant.service.BatchTaskService;
+import com.jos.ant.shared.infrastructure.exception.ApplicationException;
+import com.jos.ant.batch.infrastructure.adapter.in.rest.paylaod.BatchTaskResponse;
+import com.jos.ant.batch.application.port.in.BatchTaskService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import net.javacrumbs.shedlock.core.DefaultLockingTaskExecutor;

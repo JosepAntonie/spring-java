@@ -1,13 +1,13 @@
 services:
   backend:
-    container_name: spring-java-21-container
+    container_name: spring-java-container
     restart: no
     build:
       context: .
       dockerfile: Dockerfile
       args:
         - SONAR_HOST_URL=http://host.docker.internal:9000
-        - SONAR_TOKEN=sqa_b8c6f58177636a97b085fb36f151eca23760df35
+        - SONAR_TOKEN=sqp_ad41f58118f18cc5040558734b54d620f1c5931c
     ports:
       - "8080:8080"
     depends_on:

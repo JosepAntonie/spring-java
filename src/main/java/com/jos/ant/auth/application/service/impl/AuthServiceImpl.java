@@ -8,7 +8,7 @@ import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthAuthorizeRes
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthTokenResponse;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthUserInfoResponse;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthValidateResponse;
-import com.jos.ant.common.properties.AuthProperties;
+import com.jos.ant.auth.infrastructure.properties.AuthProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;

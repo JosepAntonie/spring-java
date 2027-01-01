@@ -1,12 +1,11 @@
 package com.jos.ant.auth.infrastructure.adapter.out.keycloak;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jos.ant.auth.domain.port.out.KeycloakClientPort;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthAuthorizeResponse;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthTokenResponse;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthUserInfoResponse;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthValidateResponse;
-import com.jos.ant.common.properties.AuthProperties;
+import com.jos.ant.auth.infrastructure.properties.AuthProperties;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.util.AuthUtil;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -19,9 +18,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.reactive.function.client.WebClient;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.security.PublicKey;
 import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -66,24 +65,6 @@ class KeycloakClientAdapterTest
     {
         mockWebServer.shutdown();
         authUtilMockedStatic.close();
-    }
-
-    @Test
-    void getPublicKey() throws Exception
-    {
-        when( authProperties.keysApi() ).thenReturn( "/keys" );
-        String mockJwksJson = "{\"keys\":[]}";
-        PublicKey mockPublicKey = mock( PublicKey.class );
-        mockWebServer.enqueue( new MockResponse().setResponseCode( 200 ).setHeader( HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE ).setBody( mockJwksJson ) );
-        authUtilMockedStatic.when( () -> AuthUtil.getPublicKey(  eq( "key-123" ), anyString() ) ).thenReturn( mockPublicKey );
-
-        PublicKey result = keycloakClientPort.getPublicKey( "key-123" );
-        assertNotNull( result );
-        assertEquals( mockPublicKey, result );
-
-        RecordedRequest request = mockWebServer.takeRequest();
-        assertEquals( "GET", request.getMethod() );
-        assertEquals( "/keys", request.getPath() );
     }
 
     @Test

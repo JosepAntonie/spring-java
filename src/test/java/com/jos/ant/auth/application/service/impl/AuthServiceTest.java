@@ -6,7 +6,7 @@ import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthAuthorizeRes
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthTokenResponse;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthUserInfoResponse;
 import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthValidateResponse;
-import com.jos.ant.common.properties.AuthProperties;
+import com.jos.ant.auth.infrastructure.properties.AuthProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
