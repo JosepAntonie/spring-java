@@ -1,0 +1,102 @@
+package com.jos.ant.auth.infrastructure.adapter.out.keycloak.util;
+
+import com.jos.ant.auth.infrastructure.adapter.out.keycloak.dto.AuthAuthorizeResponse;
+import lombok.extern.log4j.Log4j2;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.security.*;
+import java.util.Base64;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Log4j2
+public class AuthUtil
+{
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final String CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+    private record AuthCode( String verifier, String challenge )
+    {
+    }
+
+    private AuthUtil()
+    {
+    }
+
+    private static String generateRandomString()
+    {
+        return SECURE_RANDOM.ints( 128, 0, CHARS.length() ).mapToObj( CHARS::charAt ).map( Object::toString ).collect( Collectors.joining() );
+    }
+
+    private static String base64URLEncode( byte[] value )
+    {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString( value );
+    }
+
+    private static AuthCode codeChallenge() throws NoSuchAlgorithmException
+    {
+        String codeVerifier = generateRandomString();
+        return new AuthCode( codeVerifier, base64URLEncode( MessageDigest.getInstance( "SHA-256" ).digest( codeVerifier.getBytes( StandardCharsets.UTF_8 ) ) ) );
+    }
+
+    private static MultiValueMap<String, String> createParams( String[] keys, String[] values )
+    {
+        MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+        if ( keys.length != values.length ) throw new IllegalArgumentException( "keys.length != values.length" );
+        for ( int i = 0; i < keys.length; i++ ) params.add( keys[i], values[i] );
+        return params;
+    }
+
+    private static String toQueryParams( MultiValueMap<String, String> params )
+    {
+        return params.entrySet().stream()
+                .flatMap( entry -> entry.getValue().stream()
+                        .map( value -> entry.getKey() + "=" + URLEncoder.encode( value, StandardCharsets.UTF_8 ) ) )
+                .collect( Collectors.joining( "&" ) );
+    }
+
+    public static AuthAuthorizeResponse authorizeRequest( String clientId, String redirectUri )
+    {
+        String[] keys = {};
+        String[] values = {};
+        try
+        {
+            AuthCode code = codeChallenge();
+            keys = new String[] { "client_id", "redirect_uri", "response_type", "code_challenge", "code_challenge_method", "scope", "state" };
+            values = new String[] { clientId, redirectUri, "code", code.challenge(), "S256", "openid profile email offline_access", UUID.randomUUID().toString() };
+            return new AuthAuthorizeResponse( code.verifier, toQueryParams( createParams( keys, values ) ) );
+        }
+        catch ( NoSuchAlgorithmException e )
+        {
+            log.error( "NoSuchAlgorithmException", e );
+        }
+
+        return new AuthAuthorizeResponse( null, toQueryParams( createParams( keys, values ) ) );
+    }
+
+    public static MultiValueMap<String, String> tokenRequest( String clientId, String clientSecret, String code, String redirectUri, String codeVerifier )
+    {
+        String[] key = { "client_id", "client_secret", "grant_type", "code", "redirect_uri", "code_verifier" };
+        String[] value = { clientId, clientSecret, "authorization_code", code, redirectUri, codeVerifier };
+        return createParams( key, value );
+    }
+
+    public static MultiValueMap<String, String> validateRequest( String accessToken )
+    {
+        return createParams( new String[] { "token" }, new String[] { accessToken } );
+    }
+
+
+    public static MultiValueMap<String, String> revokeRequest( String accessToken )
+    {
+        return createParams( new String[] { "token", "token_type_hint" }, new String[] { accessToken, "access_token" } );
+    }
+
+    public static String logoutRequest( String tokenId, String loginRedirectUri )
+    {
+        return toQueryParams( createParams( new String[] { "id_token_hint", "post_logout_redirect_uri" }, new String[] { tokenId, loginRedirectUri } ) );
+    }
+}

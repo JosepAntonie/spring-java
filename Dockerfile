@@ -1,5 +1,5 @@
 # 1. Build Step
-FROM maven:3.9.14-eclipse-temurin-21 AS builder
+FROM maven:3.10.2-eclipse-temurin-25 AS builder
 
 WORKDIR /app
 
@@ -17,7 +17,7 @@ FROM builder AS tester
 RUN mvn verify
 
 # 3. Sonar Scan Step
-FROM sonarsource/sonar-scanner-cli:12.1.0.3233_8.0.1 AS sonar
+FROM sonarsource/sonar-scanner-cli:latest AS sonar
 
 WORKDIR /app
 
@@ -31,7 +31,7 @@ ENV SONAR_TOKEN=${SONAR_TOKEN}
 RUN sonar-scanner
 
 # 4. Build Step
-FROM eclipse-temurin:21-jdk-jammy
+FROM eclipse-temurin:25-jdk-jammy
 
 WORKDIR /app
 
