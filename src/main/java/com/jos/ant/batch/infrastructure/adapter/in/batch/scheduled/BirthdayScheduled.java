@@ -1,4 +1,4 @@
-package com.jos.ant.batch.scheduled;
+package com.jos.ant.batch.infrastructure.adapter.in.batch.scheduled;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;

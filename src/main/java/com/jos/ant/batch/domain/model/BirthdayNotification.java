@@ -1,4 +1,4 @@
-package com.jos.ant.batch.model;
+package com.jos.ant.batch.domain.model;
 
 public record BirthdayNotification(
         String email,
